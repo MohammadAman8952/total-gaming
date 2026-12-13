@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router";
 import API from "../features/auth/auth.api";
 
-const BACKEND_URL = "http://localhost:5000";
+const BACKEND_URL = import.meta.env.VITE_API_URL
+  ? import.meta.env.VITE_API_URL.replace(/\/api$/, "")
+  : "http://localhost:5000";
 
 const MemberProfile = () => {
   const { id } = useParams();
