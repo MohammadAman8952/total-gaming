@@ -1,29 +1,59 @@
 
 const Highlight = require("../models/Highlight");
-const fs = require("fs");
-const path = require("path");
+const cloudinary = require("../config/cloudinary");
 
-// Delete uploaded media from backend storage
-const deleteMedia = async (mediaPath) => {
-  if (!mediaPath) return;
+// ======================================
+// UPLOAD MEDIA TO CLOUDINARY
+// ======================================
 
-  const filename = path.basename(mediaPath);
-  const filePath = path.join(
-    __dirname,
-    "../uploads/highlights",
-    filename
-  );
+const uploadToCloudinary = (fileBuffer, type) => {
+  return new Promise((resolve, reject) => {
+    cloudinary.uploader.upload_stream(
+      {
+        folder: "total-gaming/highlights",
+        resource_type: type === "video" ? "video" : "image",
+      },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result);
+      }
+    ).end(fileBuffer);
+  });
+};
+
+// ======================================
+// DELETE MEDIA FROM CLOUDINARY
+// ======================================
+
+const deleteMedia = async (mediaUrl, type) => {
+  if (!mediaUrl || !mediaUrl.includes("res.cloudinary.com")) {
+    return;
+  }
 
   try {
-    await fs.promises.unlink(filePath);
+    const urlParts = mediaUrl.split("/");
+    const uploadIndex = urlParts.indexOf("upload");
+
+    if (uploadIndex === -1) return;
+
+    const publicIdWithExtension = urlParts
+      .slice(uploadIndex + 2)
+      .join("/");
+
+    const publicId = publicIdWithExtension.replace(/\.[^/.]+$/, "");
+
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: type === "video" ? "video" : "image",
+    });
   } catch (error) {
-    if (error.code !== "ENOENT") {
-      console.error("Media deletion failed:", error.message);
-    }
+    console.error("Cloudinary media deletion failed:", error.message);
   }
 };
 
-// Public: Get active highlights
+// ======================================
+// PUBLIC: GET ACTIVE HIGHLIGHTS
+// ======================================
+
 const getHighlights = async (req, res) => {
   try {
     const highlights = await Highlight.find({
@@ -42,7 +72,10 @@ const getHighlights = async (req, res) => {
   }
 };
 
-// Admin: Get all highlights
+// ======================================
+// ADMIN: GET ALL HIGHLIGHTS
+// ======================================
+
 const getAdminHighlights = async (req, res) => {
   try {
     const highlights = await Highlight.find().sort({
@@ -61,16 +94,15 @@ const getAdminHighlights = async (req, res) => {
   }
 };
 
-// Admin: Create highlight
+// ======================================
+// ADMIN: CREATE HIGHLIGHT
+// ======================================
+
 const createHighlight = async (req, res) => {
   try {
     const { title, description, type, isActive } = req.body;
 
     if (!title || !type || !req.file) {
-      if (req.file) {
-        await deleteMedia(req.file.filename);
-      }
-
       return res.status(400).json({
         success: false,
         message: "Title, type and media file are required.",
@@ -78,8 +110,6 @@ const createHighlight = async (req, res) => {
     }
 
     if (!["image", "video"].includes(type)) {
-      await deleteMedia(req.file.filename);
-
       return res.status(400).json({
         success: false,
         message: "Invalid highlight type.",
@@ -89,19 +119,22 @@ const createHighlight = async (req, res) => {
     const isVideo = req.file.mimetype.startsWith("video/");
 
     if ((type === "video") !== isVideo) {
-      await deleteMedia(req.file.filename);
-
       return res.status(400).json({
         success: false,
         message: "Selected type does not match uploaded file.",
       });
     }
 
+    const uploadedMedia = await uploadToCloudinary(
+      req.file.buffer,
+      type
+    );
+
     const highlight = await Highlight.create({
       title,
       description: description || "",
       type,
-      media: `/uploads/highlights/${req.file.filename}`,
+      media: uploadedMedia.secure_url,
       isActive: isActive !== "false",
     });
 
@@ -111,10 +144,6 @@ const createHighlight = async (req, res) => {
       highlight,
     });
   } catch (error) {
-    if (req.file) {
-      await deleteMedia(req.file.filename);
-    }
-
     res.status(500).json({
       success: false,
       message: error.message,
@@ -122,18 +151,17 @@ const createHighlight = async (req, res) => {
   }
 };
 
-// Admin: Update highlight
-const updateHighlight = async (req, res) => {
-  let newFile = req.file;
+// ======================================
+// ADMIN: UPDATE HIGHLIGHT
+// ======================================
 
+const updateHighlight = async (req, res) => {
   try {
     const { title, description, type, isActive } = req.body;
 
     const highlight = await Highlight.findById(req.params.id);
 
     if (!highlight) {
-      if (newFile) await deleteMedia(newFile.filename);
-
       return res.status(404).json({
         success: false,
         message: "Highlight not found.",
@@ -141,21 +169,17 @@ const updateHighlight = async (req, res) => {
     }
 
     if (type && !["image", "video"].includes(type)) {
-      if (newFile) await deleteMedia(newFile.filename);
-
       return res.status(400).json({
         success: false,
         message: "Invalid highlight type.",
       });
     }
 
-    if (newFile) {
-      const isVideo = newFile.mimetype.startsWith("video/");
+    if (req.file) {
+      const isVideo = req.file.mimetype.startsWith("video/");
       const selectedType = type || highlight.type;
 
       if ((selectedType === "video") !== isVideo) {
-        await deleteMedia(newFile.filename);
-
         return res.status(400).json({
           success: false,
           message: "Selected type does not match uploaded file.",
@@ -164,6 +188,7 @@ const updateHighlight = async (req, res) => {
     }
 
     const oldMedia = highlight.media;
+    const oldType = highlight.type;
 
     if (title !== undefined) highlight.title = title;
     if (description !== undefined) highlight.description = description;
@@ -173,14 +198,22 @@ const updateHighlight = async (req, res) => {
       highlight.isActive = isActive === true || isActive === "true";
     }
 
-    if (newFile) {
-      highlight.media = `/uploads/highlights/${newFile.filename}`;
+    if (req.file) {
+      const selectedType = type || highlight.type;
+
+      const uploadedMedia = await uploadToCloudinary(
+        req.file.buffer,
+        selectedType
+      );
+
+      highlight.media = uploadedMedia.secure_url;
+      highlight.type = selectedType;
     }
 
     await highlight.save();
 
-    if (newFile) {
-      await deleteMedia(oldMedia);
+    if (req.file && oldMedia) {
+      await deleteMedia(oldMedia, oldType);
     }
 
     res.status(200).json({
@@ -189,10 +222,6 @@ const updateHighlight = async (req, res) => {
       highlight,
     });
   } catch (error) {
-    if (newFile) {
-      await deleteMedia(newFile.filename);
-    }
-
     res.status(500).json({
       success: false,
       message: error.message,
@@ -200,7 +229,10 @@ const updateHighlight = async (req, res) => {
   }
 };
 
-// Admin: Delete highlight
+// ======================================
+// ADMIN: DELETE HIGHLIGHT
+// ======================================
+
 const deleteHighlight = async (req, res) => {
   try {
     const highlight = await Highlight.findById(req.params.id);
@@ -213,7 +245,7 @@ const deleteHighlight = async (req, res) => {
     }
 
     await Highlight.findByIdAndDelete(req.params.id);
-    await deleteMedia(highlight.media);
+    await deleteMedia(highlight.media, highlight.type);
 
     res.status(200).json({
       success: true,

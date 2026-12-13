@@ -6,6 +6,16 @@ const BACKEND_URL = import.meta.env.VITE_API_URL
   ? import.meta.env.VITE_API_URL.replace(/\/api$/, "")
   : "http://localhost:5000";
 
+const getMediaUrl = (media) => {
+  if (!media) return "";
+
+  if (media.startsWith("http://") || media.startsWith("https://")) {
+    return media;
+  }
+
+  return `${BACKEND_URL}${media}`;
+};
+
 const ManageHighlights = () => {
   const [highlights, setHighlights] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -27,10 +37,7 @@ const ManageHighlights = () => {
       const response = await API.get("/highlights/admin");
       setHighlights(response.data.highlights || []);
     } catch (error) {
-      alert(
-        error.response?.data?.message ||
-          "Failed to load highlights."
-      );
+      alert(error.response?.data?.message || "Failed to load highlights.");
     } finally {
       setLoading(false);
     }
@@ -41,6 +48,10 @@ const ManageHighlights = () => {
   }, []);
 
   const resetForm = () => {
+    if (preview.startsWith("blob:")) {
+      URL.revokeObjectURL(preview);
+    }
+
     setForm({
       title: "",
       description: "",
@@ -63,7 +74,7 @@ const ManageHighlights = () => {
   };
 
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
 
     if (!file) return;
 
@@ -79,12 +90,14 @@ const ManageHighlights = () => {
       return;
     }
 
-    const maxSize = 50 * 1024 * 1024;
-
-    if (file.size > maxSize) {
+    if (file.size > 50 * 1024 * 1024) {
       alert("File size must be below 50 MB.");
       e.target.value = "";
       return;
+    }
+
+    if (preview.startsWith("blob:")) {
+      URL.revokeObjectURL(preview);
     }
 
     setForm((previous) => ({
@@ -96,6 +109,10 @@ const ManageHighlights = () => {
   };
 
   const handleEdit = (item) => {
+    if (preview.startsWith("blob:")) {
+      URL.revokeObjectURL(preview);
+    }
+
     setEditingId(item._id);
 
     setForm({
@@ -106,7 +123,7 @@ const ManageHighlights = () => {
       isActive: item.isActive,
     });
 
-    setPreview(`${BACKEND_URL}${item.media}`);
+    setPreview(getMediaUrl(item.media));
 
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -138,33 +155,18 @@ const ManageHighlights = () => {
     setSaving(true);
 
     try {
-      const config = {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      };
-
       if (editingId) {
-        await API.put(
-          `/highlights/${editingId}`,
-          formData,
-          config
-        );
-
+        await API.put(`/highlights/${editingId}`, formData);
         alert("Highlight updated successfully!");
       } else {
-        await API.post("/highlights", formData, config);
-
+        await API.post("/highlights", formData);
         alert("Highlight added successfully!");
       }
 
       resetForm();
       await fetchHighlights();
     } catch (error) {
-      alert(
-        error.response?.data?.message ||
-          "Failed to save highlight."
-      );
+      alert(error.response?.data?.message || "Failed to save highlight.");
     } finally {
       setSaving(false);
     }
@@ -188,10 +190,7 @@ const ManageHighlights = () => {
 
       alert("Highlight deleted successfully!");
     } catch (error) {
-      alert(
-        error.response?.data?.message ||
-          "Failed to delete highlight."
-      );
+      alert(error.response?.data?.message || "Failed to delete highlight.");
     }
   };
 
@@ -203,10 +202,7 @@ const ManageHighlights = () => {
 
       await fetchHighlights();
     } catch (error) {
-      alert(
-        error.response?.data?.message ||
-          "Failed to update highlight status."
-      );
+      alert(error.response?.data?.message || "Failed to update highlight status.");
     }
   };
 
@@ -214,7 +210,6 @@ const ManageHighlights = () => {
     <section className="min-h-screen bg-[#080808] px-4 py-8 text-white sm:px-6 sm:py-12 lg:px-12">
       <div className="mx-auto max-w-7xl">
 
-        {/* Page Heading */}
         <div className="mb-8 sm:mb-10">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-500 sm:text-sm sm:tracking-[0.3em]">
             Content Management
@@ -229,7 +224,6 @@ const ManageHighlights = () => {
           </p>
         </div>
 
-        {/* Add / Edit Form */}
         <form
           onSubmit={handleSubmit}
           className="mb-10 rounded-2xl border border-red-900/40 bg-[#111] p-4 sm:mb-12 sm:p-6 md:p-8"
@@ -238,20 +232,16 @@ const ManageHighlights = () => {
             <h2 className="text-xl font-bold sm:text-2xl">
               {editingId ? "Edit Highlight" : "Add New Highlight"}
             </h2>
-
             <p className="mt-1 text-sm text-gray-500">
               Fill in the details below to manage homepage content.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 sm:gap-6">
-
-            {/* Title */}
             <div>
               <label className="mb-2 block text-sm font-semibold">
                 Highlight Title
               </label>
-
               <input
                 name="title"
                 value={form.title}
@@ -262,16 +252,18 @@ const ManageHighlights = () => {
               />
             </div>
 
-            {/* Media Type */}
             <div>
               <label className="mb-2 block text-sm font-semibold">
                 Media Type
               </label>
-
               <select
                 name="type"
                 value={form.type}
                 onChange={(e) => {
+                  if (preview.startsWith("blob:")) {
+                    URL.revokeObjectURL(preview);
+                  }
+
                   setForm((previous) => ({
                     ...previous,
                     type: e.target.value,
@@ -287,12 +279,10 @@ const ManageHighlights = () => {
               </select>
             </div>
 
-            {/* Description */}
             <div className="md:col-span-2">
               <label className="mb-2 block text-sm font-semibold">
                 Description
               </label>
-
               <textarea
                 name="description"
                 value={form.description}
@@ -303,12 +293,10 @@ const ManageHighlights = () => {
               />
             </div>
 
-            {/* File Upload */}
             <div className="md:col-span-2">
               <label className="mb-2 block text-sm font-semibold">
                 Upload {form.type === "image" ? "Image" : "Video"}
               </label>
-
               <input
                 type="file"
                 accept={
@@ -319,21 +307,15 @@ const ManageHighlights = () => {
                 onChange={handleFileChange}
                 className="w-full min-w-0 rounded-lg border border-gray-700 bg-black p-3 text-xs text-gray-300 file:mr-3 file:rounded-md file:border-0 file:bg-red-600 file:px-3 file:py-2 file:font-semibold file:text-white sm:text-sm"
               />
-
               <p className="mt-2 text-xs leading-5 text-gray-500">
                 JPG, PNG, WEBP, MP4 or WEBM. Maximum 50 MB.
-                {editingId &&
-                  " Leave empty to keep the existing media."}
+                {editingId && " Leave empty to keep the existing media."}
               </p>
             </div>
 
-            {/* Media Preview */}
             {preview && (
               <div className="min-w-0 md:col-span-2">
-                <p className="mb-3 text-sm font-semibold">
-                  Media Preview
-                </p>
-
+                <p className="mb-3 text-sm font-semibold">Media Preview</p>
                 <div className="overflow-hidden rounded-xl border border-gray-800 bg-black p-2 sm:p-3">
                   {form.type === "video" ? (
                     <video
@@ -352,7 +334,6 @@ const ManageHighlights = () => {
               </div>
             )}
 
-            {/* Active Checkbox */}
             <label className="flex items-center gap-3 rounded-lg border border-gray-800 bg-black/40 p-3 md:col-span-2">
               <input
                 type="checkbox"
@@ -365,14 +346,12 @@ const ManageHighlights = () => {
                 }
                 className="h-4 w-4 accent-red-600"
               />
-
               <span className="text-sm text-gray-300">
                 Display on homepage
               </span>
             </label>
           </div>
 
-          {/* Form Buttons */}
           <div className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row">
             <button
               type="submit"
@@ -398,13 +377,11 @@ const ManageHighlights = () => {
           </div>
         </form>
 
-        {/* Existing Highlights */}
         <div>
           <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-xl font-bold sm:text-2xl">
               Existing Highlights
             </h2>
-
             <span className="w-fit rounded-full border border-gray-700 px-3 py-1 text-xs font-semibold text-gray-400">
               {highlights.length} Total
             </span>
@@ -425,18 +402,21 @@ const ManageHighlights = () => {
                   key={item._id}
                   className="min-w-0 overflow-hidden rounded-xl border border-gray-800 bg-[#111] transition hover:border-red-900/60"
                 >
-                  {/* Media */}
                   {item.type === "video" ? (
                     <video
-                      src={`${BACKEND_URL}${item.media}`}
+                      src={getMediaUrl(item.media)}
                       controls
                       className="h-48 w-full bg-black object-contain sm:h-52"
                     />
                   ) : (
                     <img
-                      src={`${BACKEND_URL}${item.media}`}
+                      src={getMediaUrl(item.media)}
                       alt={item.title}
                       loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "/images/player-placeholder.png";
+                      }}
                       className="h-48 w-full bg-black object-cover sm:h-52"
                     />
                   )}
@@ -450,12 +430,10 @@ const ManageHighlights = () => {
                       {item.description}
                     </p>
 
-                    {/* Status */}
                     <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-800 pt-4">
                       <span className="text-xs font-bold uppercase tracking-wider text-red-500">
                         {item.type}
                       </span>
-
                       <span
                         className={
                           item.isActive
@@ -467,7 +445,6 @@ const ManageHighlights = () => {
                       </span>
                     </div>
 
-                    {/* Actions */}
                     <div className="mt-5 grid grid-cols-3 gap-2">
                       <button
                         type="button"
@@ -476,7 +453,6 @@ const ManageHighlights = () => {
                       >
                         Edit
                       </button>
-
                       <button
                         type="button"
                         onClick={() => handleToggle(item)}
@@ -484,7 +460,6 @@ const ManageHighlights = () => {
                       >
                         {item.isActive ? "Hide" : "Show"}
                       </button>
-
                       <button
                         type="button"
                         onClick={() => handleDelete(item._id)}

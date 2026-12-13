@@ -1,24 +1,52 @@
 
 const Member = require("../models/Member");
-const fs = require("fs");
-const path = require("path");
+const cloudinary = require("../config/cloudinary");
 
 // ======================================
-// DELETE IMAGE FROM BACKEND STORAGE
+// UPLOAD IMAGE TO CLOUDINARY
 // ======================================
 
-const deleteImage = (imagePath) => {
-  if (!imagePath) return;
+const uploadToCloudinary = (fileBuffer) => {
+  return new Promise((resolve, reject) => {
+    cloudinary.uploader.upload_stream(
+      {
+        folder: "total-gaming/members",
+        resource_type: "image",
+      },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result);
+      }
+    ).end(fileBuffer);
+  });
+};
 
-  const filename = path.basename(imagePath);
-  const filePath = path.join(
-    __dirname,
-    "../uploads/members",
-    filename
-  );
+// ======================================
+// DELETE IMAGE FROM CLOUDINARY
+// ======================================
 
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
+const deleteImage = async (imageUrl) => {
+  if (!imageUrl || !imageUrl.includes("res.cloudinary.com")) {
+    return;
+  }
+
+  try {
+    const urlParts = imageUrl.split("/");
+    const uploadIndex = urlParts.indexOf("upload");
+
+    if (uploadIndex === -1) return;
+
+    const publicIdWithExtension = urlParts
+      .slice(uploadIndex + 2)
+      .join("/");
+
+    const publicId = publicIdWithExtension.replace(/\.[^/.]+$/, "");
+
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: "image",
+    });
+  } catch (error) {
+    console.error("Cloudinary image deletion failed:", error.message);
   }
 };
 
@@ -96,12 +124,17 @@ const createMember = async (req, res) => {
     const { name, ign, role, bio } = req.body;
 
     if (!name || !ign) {
-      if (req.file) deleteImage(req.file.filename);
-
       return res.status(400).json({
         success: false,
         message: "Name and IGN are required",
       });
+    }
+
+    let image = "";
+
+    if (req.file) {
+      const uploadedImage = await uploadToCloudinary(req.file.buffer);
+      image = uploadedImage.secure_url;
     }
 
     const member = await Member.create({
@@ -110,9 +143,7 @@ const createMember = async (req, res) => {
       role,
       bio,
       socialLinks: parseSocialLinks(req.body.socialLinks),
-      image: req.file
-        ? `/uploads/members/${req.file.filename}`
-        : "",
+      image,
     });
 
     res.status(201).json({
@@ -121,8 +152,6 @@ const createMember = async (req, res) => {
       member,
     });
   } catch (error) {
-    if (req.file) deleteImage(req.file.filename);
-
     res.status(500).json({
       success: false,
       message: error.message,
@@ -139,8 +168,6 @@ const updateMember = async (req, res) => {
     const member = await Member.findById(req.params.id);
 
     if (!member) {
-      if (req.file) deleteImage(req.file.filename);
-
       return res.status(404).json({
         success: false,
         message: "Member not found",
@@ -149,7 +176,6 @@ const updateMember = async (req, res) => {
 
     const oldImage = member.image;
 
-    // Update only supplied text fields
     if (req.body.name !== undefined) {
       member.name = req.body.name;
     }
@@ -167,21 +193,18 @@ const updateMember = async (req, res) => {
     }
 
     if (req.body.socialLinks !== undefined) {
-      member.socialLinks = parseSocialLinks(
-        req.body.socialLinks
-      );
+      member.socialLinks = parseSocialLinks(req.body.socialLinks);
     }
 
-    // Replace photo only if a new one was uploaded
     if (req.file) {
-      member.image = `/uploads/members/${req.file.filename}`;
+      const uploadedImage = await uploadToCloudinary(req.file.buffer);
+      member.image = uploadedImage.secure_url;
     }
 
     await member.save();
 
-    // Delete old photo after successful update
     if (req.file && oldImage) {
-      deleteImage(oldImage);
+      await deleteImage(oldImage);
     }
 
     res.status(200).json({
@@ -190,8 +213,6 @@ const updateMember = async (req, res) => {
       member,
     });
   } catch (error) {
-    if (req.file) deleteImage(req.file.filename);
-
     res.status(500).json({
       success: false,
       message: error.message,
@@ -219,7 +240,7 @@ const deleteMember = async (req, res) => {
     await Member.findByIdAndDelete(req.params.id);
 
     if (oldImage) {
-      deleteImage(oldImage);
+      await deleteImage(oldImage);
     }
 
     res.status(200).json({

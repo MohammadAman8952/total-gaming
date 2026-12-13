@@ -6,6 +6,16 @@ const BACKEND_URL = import.meta.env.VITE_API_URL
   ? import.meta.env.VITE_API_URL.replace(/\/api$/, "")
   : "http://localhost:5000";
 
+const getMediaUrl = (media) => {
+  if (!media) return "";
+
+  if (media.startsWith("http://") || media.startsWith("https://")) {
+    return media;
+  }
+
+  return `${BACKEND_URL}${media}`;
+};
+
 const HighlightsSection = () => {
   const [highlights, setHighlights] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -63,16 +73,20 @@ const HighlightsSection = () => {
               >
                 {item.type === "video" ? (
                   <video
-                    src={`${BACKEND_URL}${item.media}`}
+                    src={getMediaUrl(item.media)}
                     controls
                     preload="metadata"
                     className="h-64 w-full bg-black object-cover"
                   />
                 ) : (
                   <img
-                    src={`${BACKEND_URL}${item.media}`}
+                    src={getMediaUrl(item.media)}
                     alt={item.title}
                     loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "/images/player-placeholder.png";
+                    }}
                     className="h-64 w-full object-cover"
                   />
                 )}

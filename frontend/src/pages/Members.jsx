@@ -7,6 +7,16 @@ const BACKEND_URL = import.meta.env.VITE_API_URL
   ? import.meta.env.VITE_API_URL.replace(/\/api$/, "")
   : "http://localhost:5000";
 
+const getImageUrl = (image) => {
+  if (!image) return "/images/player-placeholder.png";
+
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    return image;
+  }
+
+  return `${BACKEND_URL}${image}`;
+};
+
 const Members = () => {
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -37,7 +47,6 @@ const Members = () => {
     <section className="min-h-screen overflow-hidden bg-[#080808] px-4 py-20 text-white sm:px-6 sm:py-24 lg:px-16">
       <div className="mx-auto max-w-7xl">
 
-        {/* Page Heading */}
         <div className="mb-10 text-center sm:mb-14">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-red-500 sm:text-sm sm:tracking-[0.3em]">
             The People Behind Total Gaming
@@ -53,7 +62,6 @@ const Members = () => {
           </p>
         </div>
 
-        {/* Loading */}
         {loading && (
           <div className="flex flex-col items-center justify-center py-16">
             <div className="mb-4 h-10 w-10 animate-spin rounded-full border-4 border-gray-700 border-t-red-500" />
@@ -63,7 +71,6 @@ const Members = () => {
           </div>
         )}
 
-        {/* Error */}
         {!loading && error && (
           <div className="rounded-xl border border-red-900/30 bg-[#101010] p-6 text-center sm:p-8">
             <p className="text-sm text-red-400 sm:text-base">
@@ -72,7 +79,6 @@ const Members = () => {
           </div>
         )}
 
-        {/* Members */}
         {!loading && !error && (
           <>
             {players.length > 0 ? (
@@ -82,21 +88,19 @@ const Members = () => {
                     key={player._id}
                     className="group min-w-0 overflow-hidden rounded-xl border border-red-900/30 bg-[#101010] transition duration-300 hover:-translate-y-2 hover:border-red-500 hover:shadow-xl hover:shadow-red-950/20"
                   >
-                    {/* Player Image */}
                     <div className="overflow-hidden bg-[#151515]">
                       <img
-                        src={
-                          player.image
-                            ? `${BACKEND_URL}${player.image}`
-                            : "/images/player-placeholder.png"
-                        }
+                        src={getImageUrl(player.image)}
                         alt={player.name}
                         loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.src =
+                            "/images/player-placeholder.png";
+                        }}
                         className="h-72 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-80"
                       />
                     </div>
 
-                    {/* Player Information */}
                     <div className="p-5 text-center">
                       <h2 className="break-words text-xl font-bold">
                         {player.name}
@@ -135,7 +139,6 @@ const Members = () => {
             )}
           </>
         )}
-
       </div>
     </section>
   );

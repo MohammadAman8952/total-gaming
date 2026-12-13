@@ -7,6 +7,16 @@ const BACKEND_URL = import.meta.env.VITE_API_URL
   ? import.meta.env.VITE_API_URL.replace(/\/api$/, "")
   : "http://localhost:5000";
 
+const getImageUrl = (image) => {
+  if (!image) return "/images/player-placeholder.png";
+
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    return image;
+  }
+
+  return `${BACKEND_URL}${image}`;
+};
+
 const MemberProfile = () => {
   const { id } = useParams();
 
@@ -71,15 +81,12 @@ const MemberProfile = () => {
     );
   }
 
-  const imageUrl = player.image
-    ? `${BACKEND_URL}${player.image}`
-    : "/images/player-placeholder.png";
+  const imageUrl = getImageUrl(player.image);
 
   return (
     <section className="min-h-screen overflow-hidden bg-[#080808] px-4 py-16 text-white sm:px-6 sm:py-20 lg:px-16 lg:py-24">
       <div className="mx-auto max-w-6xl">
 
-        {/* Back Button */}
         <Link
           to="/members"
           className="inline-flex items-center gap-2 text-sm font-semibold text-red-500 transition hover:text-red-400 sm:text-base"
@@ -87,10 +94,8 @@ const MemberProfile = () => {
           ← Back to Members
         </Link>
 
-        {/* Profile */}
         <div className="mt-8 grid items-center gap-8 sm:mt-10 sm:gap-10 md:grid-cols-2 lg:gap-14">
 
-          {/* Player Image */}
           <div className="relative mx-auto w-full max-w-md md:max-w-none">
             <div className="absolute -inset-3 rounded-2xl bg-red-600/20 blur-2xl" />
 
@@ -106,7 +111,6 @@ const MemberProfile = () => {
             />
           </div>
 
-          {/* Player Details */}
           <div className="min-w-0 text-center md:text-left">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-500 sm:text-sm sm:tracking-[0.3em]">
               Total Gaming Member
@@ -120,7 +124,6 @@ const MemberProfile = () => {
               {player.ign}
             </h2>
 
-            {/* Role */}
             <div className="mt-7 rounded-xl border border-gray-800 bg-[#101010] p-4 sm:mt-8 sm:p-5">
               <p className="text-sm text-gray-300">
                 <span className="font-bold text-white">Role:</span>{" "}
@@ -128,7 +131,6 @@ const MemberProfile = () => {
               </p>
             </div>
 
-            {/* Bio */}
             <div className="mt-6">
               <h3 className="text-lg font-bold">
                 About <span className="text-red-500">Player</span>
@@ -139,7 +141,6 @@ const MemberProfile = () => {
               </p>
             </div>
 
-            {/* Social Links */}
             {(player.socialLinks?.instagram ||
               player.socialLinks?.youtube ||
               player.socialLinks?.facebook) && (

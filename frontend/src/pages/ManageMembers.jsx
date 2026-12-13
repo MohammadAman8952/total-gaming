@@ -7,6 +7,16 @@ const BACKEND_URL = import.meta.env.VITE_API_URL
   ? import.meta.env.VITE_API_URL.replace(/\/api$/, "")
   : "http://localhost:5000";
 
+const getImageUrl = (image) => {
+  if (!image) return "/images/player-placeholder.png";
+
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    return image;
+  }
+
+  return `${BACKEND_URL}${image}`;
+};
+
 const initialForm = {
   name: "",
   ign: "",
@@ -34,9 +44,7 @@ const ManageMembers = () => {
       const response = await API.get("/members");
       setMembers(response.data.members || []);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Failed to load members."
-      );
+      setError(err.response?.data?.message || "Failed to load members.");
     } finally {
       setLoading(false);
     }
@@ -58,11 +66,7 @@ const ManageMembers = () => {
 
     if (!selectedFile) return;
 
-    if (
-      !["image/jpeg", "image/png", "image/webp"].includes(
-        selectedFile.type
-      )
-    ) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(selectedFile.type)) {
       setError("Only JPG, PNG and WEBP images are allowed.");
       e.target.value = "";
       return;
@@ -134,26 +138,18 @@ const ManageMembers = () => {
         formData.append("image", image);
       }
 
-      const config = {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      };
-
       if (editingId) {
-        await API.put(`/members/${editingId}`, formData, config);
+        await API.put(`/members/${editingId}`, formData);
         setMessage("Member updated successfully!");
       } else {
-        await API.post("/members", formData, config);
+        await API.post("/members", formData);
         setMessage("Member added successfully!");
       }
 
       resetForm();
       await fetchMembers();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Failed to save member."
-      );
+      setError(err.response?.data?.message || "Failed to save member.");
     } finally {
       setSaving(false);
     }
@@ -173,10 +169,7 @@ const ManageMembers = () => {
     });
 
     setImage(null);
-
-    setPreview(
-      member.image ? `${BACKEND_URL}${member.image}` : ""
-    );
+    setPreview(getImageUrl(member.image));
 
     setError("");
     setMessage("");
@@ -204,9 +197,7 @@ const ManageMembers = () => {
       setMessage("Member deleted successfully!");
       await fetchMembers();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Failed to delete member."
-      );
+      setError(err.response?.data?.message || "Failed to delete member.");
     }
   };
 
@@ -217,17 +208,14 @@ const ManageMembers = () => {
     <div className="min-h-screen overflow-hidden bg-[#080808] px-4 py-8 text-white sm:px-6 sm:py-10 lg:px-10 lg:py-12">
       <div className="mx-auto max-w-7xl">
 
-        {/* HEADER */}
         <div className="mb-8 flex flex-col gap-5 sm:mb-10 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500 sm:text-sm">
               Total Gaming
             </p>
-
             <h1 className="mt-2 text-2xl font-black sm:text-3xl md:text-4xl">
               Manage Members
             </h1>
-
             <p className="mt-2 text-sm text-gray-400">
               Add and manage your team players.
             </p>
@@ -241,7 +229,6 @@ const ManageMembers = () => {
           </Link>
         </div>
 
-        {/* ALERTS */}
         {error && (
           <div className="mb-5 rounded-lg border border-red-900/40 bg-red-950/30 p-4 text-sm text-red-400">
             {error}
@@ -254,7 +241,6 @@ const ManageMembers = () => {
           </div>
         )}
 
-        {/* MEMBER FORM */}
         <form
           onSubmit={handleSubmit}
           className="rounded-xl border border-gray-800 bg-[#151515] p-4 sm:rounded-2xl sm:p-6 md:p-8"
@@ -273,92 +259,38 @@ const ManageMembers = () => {
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm text-gray-300">
-                Full Name *
-              </label>
-              <input
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                required
-                placeholder="Enter player name"
-                className={inputClass}
-              />
+              <label className="mb-2 block text-sm text-gray-300">Full Name *</label>
+              <input name="name" value={form.name} onChange={handleChange} required placeholder="Enter player name" className={inputClass} />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-gray-300">
-                In-Game Name (IGN) *
-              </label>
-              <input
-                name="ign"
-                value={form.ign}
-                onChange={handleChange}
-                required
-                placeholder="Enter gaming name"
-                className={inputClass}
-              />
+              <label className="mb-2 block text-sm text-gray-300">In-Game Name (IGN) *</label>
+              <input name="ign" value={form.ign} onChange={handleChange} required placeholder="Enter gaming name" className={inputClass} />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-gray-300">
-                Role
-              </label>
-              <input
-                name="role"
-                value={form.role}
-                onChange={handleChange}
-                placeholder="Player / Captain"
-                className={inputClass}
-              />
+              <label className="mb-2 block text-sm text-gray-300">Role</label>
+              <input name="role" value={form.role} onChange={handleChange} placeholder="Player / Captain" className={inputClass} />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-gray-300">
-                Instagram URL
-              </label>
-              <input
-                name="instagram"
-                value={form.instagram}
-                onChange={handleChange}
-                placeholder="Instagram profile URL"
-                className={inputClass}
-              />
+              <label className="mb-2 block text-sm text-gray-300">Instagram URL</label>
+              <input name="instagram" value={form.instagram} onChange={handleChange} placeholder="Instagram profile URL" className={inputClass} />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-gray-300">
-                YouTube URL
-              </label>
-              <input
-                name="youtube"
-                value={form.youtube}
-                onChange={handleChange}
-                placeholder="YouTube channel URL"
-                className={inputClass}
-              />
+              <label className="mb-2 block text-sm text-gray-300">YouTube URL</label>
+              <input name="youtube" value={form.youtube} onChange={handleChange} placeholder="YouTube channel URL" className={inputClass} />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-gray-300">
-                Facebook URL
-              </label>
-              <input
-                name="facebook"
-                value={form.facebook}
-                onChange={handleChange}
-                placeholder="Facebook profile URL"
-                className={inputClass}
-              />
+              <label className="mb-2 block text-sm text-gray-300">Facebook URL</label>
+              <input name="facebook" value={form.facebook} onChange={handleChange} placeholder="Facebook profile URL" className={inputClass} />
             </div>
           </div>
 
-          {/* BIO */}
           <div className="mt-5">
-            <label className="mb-2 block text-sm text-gray-300">
-              Player Bio
-            </label>
-
+            <label className="mb-2 block text-sm text-gray-300">Player Bio</label>
             <textarea
               name="bio"
               value={form.bio}
@@ -369,7 +301,6 @@ const ManageMembers = () => {
             />
           </div>
 
-          {/* IMAGE UPLOAD */}
           <div className="mt-6">
             <label className="mb-3 block text-sm text-gray-300">
               Player Photo (JPG, PNG or WEBP, max 5 MB)
@@ -384,9 +315,7 @@ const ManageMembers = () => {
 
             {preview && (
               <div className="mt-5">
-                <p className="mb-2 text-xs text-gray-500">
-                  Image Preview
-                </p>
+                <p className="mb-2 text-xs text-gray-500">Image Preview</p>
                 <img
                   src={preview}
                   alt="Player preview"
@@ -396,18 +325,13 @@ const ManageMembers = () => {
             )}
           </div>
 
-          {/* BUTTONS */}
           <div className="mt-8 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
             <button
               type="submit"
               disabled={saving}
               className="w-full rounded-lg bg-red-600 px-7 py-3 text-sm font-semibold transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
-              {saving
-                ? "Saving..."
-                : editingId
-                  ? "Update Member"
-                  : "Add Member"}
+              {saving ? "Saving..." : editingId ? "Update Member" : "Add Member"}
             </button>
 
             {editingId && (
@@ -422,13 +346,9 @@ const ManageMembers = () => {
           </div>
         </form>
 
-        {/* MEMBER LIST */}
         <section className="mt-12 sm:mt-14">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-black sm:text-2xl">
-              Existing Members
-            </h2>
-
+            <h2 className="text-xl font-black sm:text-2xl">Existing Members</h2>
             <span className="rounded-full border border-gray-800 bg-[#151515] px-4 py-2 text-xs text-gray-400 sm:text-sm">
               Total: {members.length}
             </span>
@@ -437,9 +357,7 @@ const ManageMembers = () => {
           {loading ? (
             <div className="rounded-xl border border-gray-800 bg-[#151515] p-8 text-center">
               <div className="mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-4 border-gray-700 border-t-red-500" />
-              <p className="text-sm text-gray-400">
-                Loading members...
-              </p>
+              <p className="text-sm text-gray-400">Loading members...</p>
             </div>
           ) : members.length === 0 ? (
             <div className="rounded-xl border border-gray-800 bg-[#151515] p-8 text-center">
@@ -456,28 +374,20 @@ const ManageMembers = () => {
                   className="overflow-hidden rounded-xl border border-gray-800 bg-[#151515] transition duration-300 hover:border-red-900/60"
                 >
                   <img
-                    src={
-                      member.image
-                        ? `${BACKEND_URL}${member.image}`
-                        : "/images/player-placeholder.png"
-                    }
+                    src={getImageUrl(member.image)}
                     alt={member.name}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "/images/player-placeholder.png";
+                    }}
                     className="h-52 w-full object-cover sm:h-56"
                     loading="lazy"
                   />
 
                   <div className="p-4 sm:p-5">
-                    <h3 className="break-words text-lg font-bold sm:text-xl">
-                      {member.name}
-                    </h3>
-
-                    <p className="mt-1 break-words text-sm font-semibold text-red-500">
-                      {member.ign}
-                    </p>
-
-                    <p className="mt-2 text-sm text-gray-400">
-                      {member.role}
-                    </p>
+                    <h3 className="break-words text-lg font-bold sm:text-xl">{member.name}</h3>
+                    <p className="mt-1 break-words text-sm font-semibold text-red-500">{member.ign}</p>
+                    <p className="mt-2 text-sm text-gray-400">{member.role}</p>
 
                     <div className="mt-5 grid grid-cols-2 gap-3">
                       <button
@@ -502,7 +412,6 @@ const ManageMembers = () => {
             </div>
           )}
         </section>
-
       </div>
     </div>
   );
