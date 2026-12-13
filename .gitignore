@@ -1,0 +1,17 @@
+# Backend environment variables
+backend/.env
+
+# Dependencies
+backend/node_modules/
+frontend/node_modules/
+
+# All environment files
+.env
+.env.*
+
+# Build files
+frontend/dist/
+backend/dist/
+
+# Uploaded images and videos
+backend/uploads/
