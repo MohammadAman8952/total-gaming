@@ -122,6 +122,7 @@ const getMemberById = async (req, res) => {
 const createMember = async (req, res) => {
   try {
     const { name, ign, role, bio } = req.body;
+    console.log("CREATE MEMBER FILE:", req.file);
 
     if (!name || !ign) {
       return res.status(400).json({
@@ -166,6 +167,7 @@ const createMember = async (req, res) => {
 const updateMember = async (req, res) => {
   try {
     const member = await Member.findById(req.params.id);
+    console.log("UPDATE MEMBER FILE:", req.file);
 
     if (!member) {
       return res.status(404).json({
