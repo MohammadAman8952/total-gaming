@@ -1,0 +1,7 @@
+
+User-agent: *
+Allow: /
+
+Disallow: /admin/
+
+Sitemap: https://total-gaming-one.vercel.app/sitemap.xml
