@@ -37,19 +37,18 @@ const HighlightsSection = () => {
   }, []);
 
   return (
-    <section className="bg-[#080808] px-6 py-20 text-white md:px-16">
+    <section className="bg-[#080808] px-4 py-14 text-white sm:px-6 sm:py-16 md:py-20 lg:px-16">
       <div className="mx-auto max-w-7xl">
-
-        <div className="mb-12 text-center">
-          <p className="mb-3 font-bold uppercase tracking-[0.3em] text-red-500">
+        <div className="mb-10 text-center sm:mb-12">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.3em] text-red-500 sm:text-sm">
             Our Moments
           </p>
 
-          <h2 className="text-3xl font-bold md:text-5xl">
+          <h2 className="text-3xl font-bold sm:text-4xl md:text-5xl">
             Gaming <span className="text-red-500">Highlights</span>
           </h2>
 
-          <p className="mx-auto mt-4 max-w-2xl text-gray-400">
+          <p className="mx-auto mt-4 max-w-2xl text-sm text-gray-400 sm:text-base">
             Explore memorable moments, gameplay and achievements from Total Gaming.
           </p>
         </div>
@@ -65,46 +64,50 @@ const HighlightsSection = () => {
             No highlights available yet. Check back soon!
           </p>
         ) : (
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8 lg:grid-cols-3">
             {highlights.map((item) => (
               <div
                 key={item._id}
-                className="overflow-hidden rounded-xl border border-gray-800 bg-[#151515]"
+                className="min-w-0 overflow-hidden rounded-xl border border-gray-800 bg-[#151515]"
               >
-                {item.type === "video" ? (
-                  <video
-                    src={getMediaUrl(item.media)}
-                    controls
-                    preload="metadata"
-                    className="h-64 w-full bg-black object-cover"
-                  />
-                ) : (
-                  <img
-                    src={getMediaUrl(item.media)}
-                    alt={item.title}
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = "/images/player-placeholder.png";
-                    }}
-                    className="h-64 w-full object-cover"
-                  />
-                )}
+                <div className="flex h-60 w-full items-center justify-center overflow-hidden bg-black sm:h-64 md:h-72 lg:h-64 xl:h-72">
+                  {item.type === "video" ? (
+                    <video
+                      src={getMediaUrl(item.media)}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <img
+                      src={getMediaUrl(item.media)}
+                      alt={item.title}
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "/images/player-placeholder.png";
+                      }}
+                      className="h-full w-full object-contain"
+                    />
+                  )}
+                </div>
 
-                <div className="p-5">
-                  <h3 className="text-xl font-bold">
+                <div className="p-4 sm:p-5">
+                  <h3 className="break-words text-lg font-bold sm:text-xl">
                     {item.title}
                   </h3>
 
-                  <p className="mt-2 text-sm text-gray-400">
-                    {item.description}
-                  </p>
+                  {item.description && (
+                    <p className="mt-2 break-words text-sm text-gray-400">
+                      {item.description}
+                    </p>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         )}
-
       </div>
     </section>
   );
