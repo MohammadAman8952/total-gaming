@@ -84,8 +84,8 @@ const HeroSlider = () => {
         }}
       />
 
-      {/* Dark Overlay */}
-      <div className="absolute inset-0 bg-black/65 md:bg-gradient-to-r md:from-black md:via-black/70 md:to-transparent" />
+      {/* Responsive Background Overlay */}
+      <div className="absolute inset-0 bg-black/10 md:bg-gradient-to-r md:from-black/20 md:via-black/10 md:to-transparent" />
 
       {/* Content */}
       <div className="relative z-10 mx-auto w-full max-w-7xl px-12 text-center sm:px-16 md:px-16 md:text-left">
